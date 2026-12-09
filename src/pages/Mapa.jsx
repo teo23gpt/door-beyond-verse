@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight, Compass, Sparkles, Layers } from "lucide-react";
+import { ArrowUpRight, Compass, Sparkles, Layers, Box, Map as MapIcon, Route } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import CorredorNav from "@/components/corredor/CorredorNav";
+import Mapa3D from "@/components/registro/Mapa3D";
 
 const LEIS = [
   { nome: "Entrelaçamento", desc: "Realidades que se tocam no ponto de divergência." },
@@ -21,6 +22,7 @@ export default function Mapa() {
   const [items, setItems] = useState(null);
   const [erro, setErro] = useState(false);
   const [ativo, setAtivo] = useState(null);
+  const [modo3d, setModo3d] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -146,7 +148,17 @@ export default function Mapa() {
         </div>
 
         <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_280px]">
-          <div className="overflow-auto rounded-[2px] border border-border/60 bg-card/30" style={{ maxHeight: "70vh" }}>
+          <div className="overflow-hidden rounded-[2px] border border-border/60 bg-card/30">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 bg-background/45 px-4 py-3">
+              <div className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
+                <Route className="h-3.5 w-3.5 text-primary" />
+                {rota ? `${rota.length} elos na rota selecionada` : "selecione um nó para encadear a rota"}
+              </div>
+              <div className="flex items-center gap-1 border border-border/70 p-1">
+                <button type="button" onClick={() => setModo3d(false)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] transition-colors ${!modo3d ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}><MapIcon className="h-3 w-3" /> 2D</button>
+                <button type="button" onClick={() => setModo3d(true)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] transition-colors ${modo3d ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}><Box className="h-3 w-3" /> 3D imersivo</button>
+              </div>
+            </div>
             {items === null ? (
               <div className="flex h-64 items-center justify-center">
                 <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
@@ -161,6 +173,21 @@ export default function Mapa() {
                 >
                   Abrir a primeira porta
                 </button>
+              </div>
+            ) : modo3d ? (
+              <div className="relative">
+                <Mapa3D nos={dados.nos} arestas={dados.arestas} maxDepth={dados.maxDepth} rota={rota} onSelecionar={setAtivo} />
+                {ativo && dados.porId[ativo] && (
+                  <div className="absolute left-4 top-4 max-w-[260px] border border-primary/40 bg-background/80 p-4 shadow-2xl backdrop-blur">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-primary">núcleo selecionado</p>
+                    <p className="mt-2 font-display text-lg leading-tight text-foreground">{dados.porId[ativo].nome}</p>
+                    <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{dados.porId[ativo].codigo}</p>
+                    <button type="button" onClick={() => navigate(`/mundo/${ativo}`)} className="mt-3 border border-primary/50 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-primary transition-colors hover:bg-primary/10">entrar nesta fase</button>
+                  </div>
+                )}
+                <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
+                  <p className="bg-background/70 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground backdrop-blur">arraste para orbitar · clique em um núcleo · role para aproximar</p>
+                </div>
               </div>
             ) : (
               <svg width={dados.largura} height={dados.altura} className="block min-w-full">
