@@ -1,12 +1,13 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import CorredorNav from "@/components/corredor/CorredorNav";
 import CorredorInfinito from "@/components/corredor/CorredorInfinito";
-import Corredor3D from "@/components/corredor/Corredor3D";
 import AberturaOverlay from "@/components/corredor/AberturaOverlay";
 import { Box, Columns2 } from "lucide-react";
 import { Som } from "@/lib/som";
+
+const Corredor3D = lazy(() => import("@/components/corredor/Corredor3D"));
 
 export default function Corredor() {
   const [realidades, setRealidades] = useState(null);
@@ -68,12 +69,23 @@ export default function Corredor() {
       </button>
 
       {modo3D ? (
-        <Corredor3D
-          realidades={realidades}
-          proxima={proxima}
-          onAbrir={abrirPorta}
-          abrindo={abrindo}
-        />
+        <Suspense
+          fallback={
+            <div className="flex h-[75vh] flex-col items-center justify-center gap-3">
+              <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
+              <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-muted-foreground">
+                carregando corredor 3D
+              </p>
+            </div>
+          }
+        >
+          <Corredor3D
+            realidades={realidades}
+            proxima={proxima}
+            onAbrir={abrirPorta}
+            abrindo={abrindo}
+          />
+        </Suspense>
       ) : (
         <CorredorInfinito
           realidades={realidades}

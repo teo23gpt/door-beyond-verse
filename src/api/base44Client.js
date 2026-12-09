@@ -28,12 +28,55 @@ const seed = {
       ],
       eu_alternativo: 'Seu outro eu oferece uma caixa vazia. Diz que o conteúdo é você antes de escolher.',
       atmosfera: ['silêncio', 'âmbar', 'vigília'], frase: 'Toda realidade começa com uma pequena desobediência.', cor: '#c99a5b', estabilidade: 72,
-      habilidades: [{ id: 'ouvir-portas', nome: 'Ouvir as portas', descricao: 'Perceba qual escolha está escondendo uma passagem.', condicao: 'Vencer o desafio da memória.' }], desafio_vencido: false, origem_id: null, created_date: now(),
+      habilidades: [{ id: 'ouvir-portas', nome: 'Ouvir as portas', descricao: 'Perceba qual escolha está escondendo uma passagem.', condicao: 'Vencer o desafio da memória.' }], desafio_vencido: false, visitada: true, origem_id: null, created_date: now(),
     },
     {
       id: 'realidade-002', numero_porta: 2, codigo: 'PORTA 002', nome: 'O oceano acima', subtitulo: 'A gravidade é apenas uma sugestão', divergencia: 'O mar subiu e agora cobre o céu.',
       descricao: 'Peixes atravessam as nuvens como pássaros e as casas foram ancoradas ao chão por cabos de cobre. Cada respiração tem gosto de sal.',
-      historia: 'Você aprendeu a nadar antes de aprender a andar.', personagens: [{ nome: 'Noa', papel: 'Cartógrafa das correntes aéreas.' }], desafio: 'Atravesse a correnteza sem esquecer onde fica o chão.', escolhas: [{ id: 'mergulho', texto: 'Mergulhar para cima.', consequencia: 'O horizonte se abre sob seus pés.', destino: 'correnteza' }], eu_alternativo: 'Seu outro eu vive em uma bóia e jura que o mundo sempre foi assim.', atmosfera: ['sal', 'vertigem', 'azul'], frase: 'O alto também pode ser profundo.', cor: '#5ca8b8', estabilidade: 61, habilidades: [], desafio_vencido: false, origem_id: null, created_date: now(),
+      historia: 'Você aprendeu a nadar antes de aprender a andar.', personagens: [{ nome: 'Noa', papel: 'Cartógrafa das correntes aéreas.' }], desafio: 'Atravesse a correnteza sem esquecer onde fica o chão.', escolhas: [{ id: 'mergulho', texto: 'Mergulhar para cima.', consequencia: 'O horizonte se abre sob seus pés.', destino: 'correnteza' }], eu_alternativo: 'Seu outro eu vive em uma bóia e jura que o mundo sempre foi assim.', atmosfera: ['sal', 'vertigem', 'azul'], frase: 'O alto também pode ser profundo.', cor: '#5ca8b8', estabilidade: 61, habilidades: [{ id: 'bussola-mare', nome: 'Bússola de maré', descricao: 'Lê a direção das correntes antes que mudem.', condicao: 'Vencer o desafio da memória.' }], desafio_vencido: false, visitada: false, origem_id: null, created_date: now(),
+    },
+    {
+      id: 'realidade-003', numero_porta: 3, codigo: 'PORTA 003', nome: 'A torre dos sonhos despertos', subtitulo: 'Farol metálico acima da metrópole em vigília', divergencia: 'Quando a torre central acendeu, os sonhos passaram a orbitar a cidade como satélites.',
+      descricao: 'Passarelas de aço escovado conectam antenas de vidro onde memórias descartadas pulsam em luz ciano. Cada andar guarda um horário que o resto do mundo pulou.',
+      historia: 'Iara-07 deixou as chaves da cúpula sobre o console, esperando alguém capaz de sustentar a frequência sem fechar os olhos.',
+      personagens: [{ nome: 'Iara-07', papel: 'Guardiã da frequência central.' }, { nome: 'O Sintonizador', papel: 'Voz que responde apenas em ecos metálicos.' }],
+      desafio: 'Sincronize a torre antes que os sonhos devolvidos se dispersem no horizonte.',
+      escolhas: [
+        { id: 'avancar', texto: 'Transmitir o pulso para o observatório do eco.', consequencia: 'Uma terceira camada da cadeia se alinha no espaço profundo.', destino: 'observatorio-eco' },
+        { id: 'escutar', texto: 'Abrir o arquivo silencioso da base.', consequencia: 'Um ramo esquecido volta a respirar.', destino: 'arquivo-silencioso' },
+      ],
+      eu_alternativo: 'Seu outro eu ajusta os espelhos da torre e diz que você sempre volta quando a luz muda de cor.',
+      atmosfera: ['torre', 'ciano', 'sinal', 'vigília'], frase: 'O que não é sonhado procura outra arquitetura para existir.', cor: '#34dbe5', estabilidade: 78,
+      habilidades: [{ id: 'eco-farol', nome: 'Ressonância de farol', descricao: 'Revela rotas ocultas entre etapas consecutivas do mapa.', condicao: 'Vencer o desafio desta torre.' }],
+      desafio_vencido: false, visitada: false, origem_id: 'realidade-001', porta_origem: 'luz', requer_desafio_origem: true, created_date: now(),
+    },
+    {
+      id: 'realidade-004', numero_porta: 4, codigo: 'PORTA 004', nome: 'O cais das correntes partidas', subtitulo: 'Zona de baixa estabilidade sob maré invertida', divergencia: 'Os cabos de cobre se romperam e metade do horizonte ficou suspensa em queda lenta.',
+      descricao: 'Plataformas metálicas flutuam inclinadas entre gotas que sobem para o escuro. Alarmes âmbar piscam em ritmo irregular nas docas suspensas.',
+      historia: 'Noa marcou este cais em vermelho no caderno: quem atravessa sem estabilizar o núcleo escuta o próprio nome chegando atrasado.',
+      personagens: [{ nome: 'Noa', papel: 'Cartógrafa das correntes aéreas.' }],
+      desafio: 'Contenha a instabilidade do cais antes que o vínculo com o oceano acima se rompa.',
+      escolhas: [
+        { id: 'ancorar', texto: 'Reforçar os cabos da doca norte.', consequencia: 'Uma passagem lateral surge entre as nuvens densas.', destino: 'doca-norte' },
+      ],
+      eu_alternativo: 'Seu outro eu segura um relógio parado há três marés e pergunta se você ouviu o estalo do cabo.',
+      atmosfera: ['sal', 'fenda', 'maré', 'alerta'], frase: 'Toda instabilidade é uma porta pedindo âncora.', cor: '#e06c55', estabilidade: 34,
+      habilidades: [{ id: 'ancora-mare', nome: 'Âncora de maré', descricao: 'Reduz o desgaste de realidades frágeis ao abrir novos ramos.', condicao: 'Estabilizar esta realidade acima de 40%.' }],
+      desafio_vencido: false, visitada: true, origem_id: 'realidade-002', porta_origem: 'mergulho', requer_desafio_origem: false, created_date: now(),
+    },
+    {
+      id: 'realidade-005', numero_porta: 5, codigo: 'PORTA 005', nome: 'O observatório do eco', subtitulo: 'Estação orbital onde decisões coexistem em superposição', divergencia: 'Aqui, cada porta aberta em outras etapas deixa um rastro luminoso visível a olho nu.',
+      descricao: 'Anéis concêntricos de metal escuro giram ao redor de um núcleo violeta-ciano. Telescópios apontam não para estrelas, mas para versões anteriores da sua própria jornada.',
+      historia: 'O observatório só responde quando as etapas anteriores atingem coerência suficiente.',
+      personagens: [{ nome: 'A Testemunha', papel: 'Observadora da terceira etapa.' }],
+      desafio: 'Mantenha duas lembranças opostas estáveis ao mesmo tempo.',
+      escolhas: [
+        { id: 'convergir', texto: 'Cruzar o limiar da decoerência.', consequencia: 'Uma nova etapa da física do portal se revela.', destino: 'limiar-decoerencia' },
+      ],
+      eu_alternativo: 'Seu outro eu aponta para o mapa celeste e mostra que todas as suas rotas terminam olhando de volta para você.',
+      atmosfera: ['estação', 'eco', 'superposição', 'cosmos'], frase: 'Observar o caminho também altera o destino.', cor: '#9b7cff', estabilidade: 84,
+      habilidades: [{ id: 'leitura-convergencia', nome: 'Leitura de convergência', descricao: 'Permite prever o peso narrativo da próxima bifurcação.', condicao: 'Vencer o desafio do observatório.' }],
+      desafio_vencido: false, visitada: false, origem_id: 'realidade-003', porta_origem: 'avancar', requer_desafio_origem: true, created_date: now(),
     },
   ],
   Artefato: [
@@ -46,7 +89,25 @@ function loadState() {
   if (typeof window === 'undefined') return structuredClone(seed);
   try {
     const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
-    if (saved) return saved;
+    if (saved && Array.isArray(saved.Realidade)) {
+      const ids = new Set(saved.Realidade.map((item) => item.id));
+      const temCadeia = saved.Realidade.some((item) => Boolean(item.origem_id));
+      if (!temCadeia && saved.Realidade.length <= 2 && ids.has('realidade-001') && ids.has('realidade-002')) {
+        const extras = seed.Realidade.filter((item) => !ids.has(item.id));
+        const mesclado = {
+          ...saved,
+          Realidade: [
+            ...saved.Realidade.map((item) =>
+              item.id === 'realidade-001' && item.visitada === undefined ? { ...item, visitada: true } : item
+            ),
+            ...extras,
+          ],
+        };
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(mesclado));
+        return mesclado;
+      }
+      return saved;
+    }
   } catch {}
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
   return structuredClone(seed);
@@ -85,8 +146,8 @@ function localFunction(name, payload = {}) {
       ['A estação sem chegada', 'Trens passam levando versões suas que desistiram.', '#b76565'],
       ['O jardim das decisões', 'Cada flor guarda uma escolha que você não fez.', '#6d9c78'],
     ];
-    const [nome, divergencia, cor] = templates[(numero - 3) % templates.length];
-    return { realidade: { nome, subtitulo: 'Uma anomalia recém-aberta no corredor', divergencia, descricao: 'A paisagem parece reconhecer seus passos. Há marcas no chão, mas nenhuma delas aponta para trás.', historia: 'Você sente que este mundo esperava por você antes que a porta fosse construída.', personagens: [{ nome: 'A testemunha', papel: 'Alguém que se lembra de todas as versões.' }], desafio: 'Escolha uma direção e aceite perder as outras.', escolhas: [{ id: 'avancar', texto: 'Avançar sem olhar para trás.', consequencia: 'A porta seguinte se aproxima.', destino: 'avanco' }, { id: 'observar', texto: 'Observar a anomalia.', consequencia: 'A realidade revela uma segunda camada.', destino: 'observacao' }], eu_alternativo: 'Seu outro eu deixou uma frase na parede: não confie na primeira versão do mundo.', atmosfera: ['anomalia', 'futuro', 'eco'], frase: 'O impossível também deixa pegadas.', cor, estabilidade: 68, habilidades: [], desafio_vencido: false, origem_id: payload.origem_id || null } };
+    const [nome, divergencia, cor] = templates[Math.abs(numero - 1) % templates.length];
+    return { realidade: { nome, subtitulo: 'Uma anomalia recém-aberta no corredor', divergencia, descricao: 'A paisagem parece reconhecer seus passos. Há marcas no chão, mas nenhuma delas aponta para trás.', historia: 'Você sente que este mundo esperava por você antes que a porta fosse construída.', personagens: [{ nome: 'A testemunha', papel: 'Alguém que se lembra de todas as versões.' }], desafio: 'Escolha uma direção e aceite perder as outras.', escolhas: [{ id: 'avancar', texto: 'Avançar sem olhar para trás.', consequencia: 'A porta seguinte se aproxima.', destino: 'avanco' }, { id: 'observar', texto: 'Observar a anomalia.', consequencia: 'A realidade revela uma segunda camada.', destino: 'observacao' }], eu_alternativo: 'Seu outro eu deixou uma frase na parede: não confie na primeira versão do mundo.', atmosfera: ['anomalia', 'futuro', 'eco'], frase: 'O impossível também deixa pegadas.', cor, estabilidade: 68, habilidades: [{ id: `eco-${numero}`, nome: 'Ressonância de passagem', descricao: 'Estabiliza novas bifurcações ligadas a esta coordenada.', condicao: 'Vencer um desafio neste mundo.' }], desafio_vencido: false, visitada: false, origem_id: payload.origem_id || null } };
   }
   if (name === 'gerarDossie') return { dossie: { numero: payload.numero, titulo: 'O caso da porta entreaberta', vitima_nome: 'A visitante sem sombra', vitima_idade: '29', vitima_contexto: 'Encontrada no corredor entre duas realidades.', relato: 'Uma porta foi encontrada aberta por dentro. Três testemunhas afirmam ter visto a visitante, mas cada depoimento descreve um rosto diferente.', suspeitos: [{ id: 's1', nome: 'Iara-07', relacao: 'Arquivista', alibi: 'Estava na torre central.', motivo: 'Queria recuperar um sonho.', depoimento: 'Eu só guardei o que me pediram.' }, { id: 's2', nome: 'Noa', relacao: 'Cartógrafa', alibi: 'Mapeava as correntes.', motivo: 'Precisava de uma nova rota.', depoimento: 'A correnteza nunca mente.' }, { id: 's3', nome: 'A testemunha', relacao: 'Viajante', alibi: 'Diz não ter sombra.', motivo: 'Ninguém sabe.', depoimento: 'A porta não estava aberta. Você que chegou tarde.' }], evidencias: [{ id: 'e1', titulo: 'Fósforo queimado', descricao: 'Ainda conserva calor.' }, { id: 'e2', titulo: 'Mapa incompleto', descricao: 'Uma rota foi apagada à mão.' }], culpado_id: 's3', solucao: 'A testemunha apagou a própria passagem para permanecer entre mundos.', reflexao: 'Investigar também é escolher qual versão merece continuar existindo.', status: 'aberto' } };
   if (name === 'coletarArtefato') return { artefatos: [{ nome: 'Fragmento de horizonte', tipo: 'item', descricao: 'Uma lasca azul que aponta sempre para o impossível.', raridade: 'raro', uso_investigacao: 'Revela caminhos ocultos em mapas.', origem_mundo: 'Mundo atual', origem_codigo: 'PORTA', cor: '#5ca8b8', realidade_id: payload.realidade_id }] };

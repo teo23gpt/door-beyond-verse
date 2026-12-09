@@ -1,3 +1,4 @@
+import React, { Suspense, lazy } from "react";
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -8,16 +9,28 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppLayout from '@/components/AppLayout';
-import Corredor from '@/pages/Corredor';
-import Mundo from '@/pages/Mundo';
-import Registro from '@/pages/Registro';
-import Investigacao from '@/pages/Investigacao';
-import Mapa from '@/pages/Mapa';
-import Caixa from '@/pages/Caixa';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
-import ForgotPassword from '@/pages/ForgotPassword';
-import ResetPassword from '@/pages/ResetPassword';
+
+const Corredor = lazy(() => import('@/pages/Corredor'));
+const Mundo = lazy(() => import('@/pages/Mundo'));
+const Registro = lazy(() => import('@/pages/Registro'));
+const Investigacao = lazy(() => import('@/pages/Investigacao'));
+const Mapa = lazy(() => import('@/pages/Mapa'));
+const Caixa = lazy(() => import('@/pages/Caixa'));
+const Login = lazy(() => import('@/pages/Login'));
+const Register = lazy(() => import('@/pages/Register'));
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('@/pages/ResetPassword'));
+
+const RouteFallback = () => (
+  <div className="flex min-h-screen items-center justify-center bg-background">
+    <div className="flex flex-col items-center gap-3">
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
+      <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-muted-foreground">
+        sintonizando coordenada
+      </p>
+    </div>
+  </div>
+);
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
@@ -44,25 +57,27 @@ const AuthenticatedApp = () => {
 
   // Render the main app
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
 
-      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
-        <Route element={<AppLayout />}>
-          <Route path="/" element={<Corredor />} />
-          <Route path="/mundo/:id" element={<Mundo />} />
-          <Route path="/mapa" element={<Mapa />} />
-          <Route path="/caixa" element={<Caixa />} />
-          <Route path="/registro" element={<Registro />} />
-          <Route path="/investigacao" element={<Investigacao />} />
+        <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Corredor />} />
+            <Route path="/mundo/:id" element={<Mundo />} />
+            <Route path="/mapa" element={<Mapa />} />
+            <Route path="/caixa" element={<Caixa />} />
+            <Route path="/registro" element={<Registro />} />
+            <Route path="/investigacao" element={<Investigacao />} />
+          </Route>
         </Route>
-      </Route>
 
-      <Route path="*" element={<PageNotFound />} />
-    </Routes>
+        <Route path="*" element={<PageNotFound />} />
+      </Routes>
+    </Suspense>
   );
 };
 

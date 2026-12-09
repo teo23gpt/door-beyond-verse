@@ -99,6 +99,7 @@ function tocarTom(frequencia, duracao = 0.32, volume = 0.07, onda = "sine", atra
   if (muted) return;
   const c = getCtx();
   if (!c) return;
+  if (c.state === "suspended") c.resume().catch(() => {});
   const agora = c.currentTime + atraso;
   const o = c.createOscillator();
   const g = c.createGain();
@@ -111,6 +112,39 @@ function tocarTom(frequencia, duracao = 0.32, volume = 0.07, onda = "sine", atra
   g.connect(masterGain);
   o.start(agora);
   o.stop(agora + duracao + 0.04);
+}
+
+function tocarDesbloqueio() {
+  if (muted) return;
+  const c = getCtx();
+  if (!c) return;
+  if (c.state === "suspended") c.resume().catch(() => {});
+  tocarTom(110, 0.9, 0.06, "triangle", 0);
+  const acorde = [220, 329.63, 440, 554.37, 659.25];
+  acorde.forEach((nota, index) => {
+    tocarTom(nota, 0.58 + index * 0.08, 0.055 - index * 0.005, index % 2 === 0 ? "sine" : "triangle", index * 0.075);
+  });
+  tocarTom(880, 0.72, 0.032, "sine", 0.34);
+}
+
+function tocarBloqueado() {
+  tocarTom(132, 0.16, 0.055, "triangle", 0);
+  tocarTom(96, 0.22, 0.048, "sine", 0.08);
+}
+
+function tocarCamera() {
+  tocarTom(196, 0.22, 0.032, "sine", 0);
+  tocarTom(261.63, 0.28, 0.028, "sine", 0.06);
+}
+
+function tocarFavorito(ativo) {
+  if (ativo) {
+    tocarTom(392, 0.18, 0.045, "sine", 0);
+    tocarTom(523.25, 0.26, 0.048, "triangle", 0.065);
+  } else {
+    tocarTom(440, 0.16, 0.04, "sine", 0);
+    tocarTom(329.63, 0.2, 0.035, "sine", 0.06);
+  }
 }
 
 function tocarMapa(tipo, nivel = 0) {
@@ -209,6 +243,18 @@ export const Som = {
   },
   mapaAbrir() {
     tocarMapa("abrir");
+  },
+  mapaDesbloquear() {
+    tocarDesbloqueio();
+  },
+  mapaBloqueado() {
+    tocarBloqueado();
+  },
+  mapaCamera() {
+    tocarCamera();
+  },
+  mapaFavorito(ativo = true) {
+    tocarFavorito(ativo);
   },
   porta() {
     tocarPorta();
