@@ -1,0 +1,178 @@
+{
+  "name": "Realidade",
+  "type": "object",
+  "properties": {
+    "numero_porta": {
+      "type": "number"
+    },
+    "codigo": {
+      "type": "string"
+    },
+    "nome": {
+      "type": "string"
+    },
+    "subtitulo": {
+      "type": "string"
+    },
+    "divergencia": {
+      "type": "string"
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "historia": {
+      "type": "string"
+    },
+    "personagens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "papel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nome",
+          "papel"
+        ]
+      }
+    },
+    "desafio": {
+      "type": "string"
+    },
+    "escolhas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "consequencia": {
+            "type": "string"
+          },
+          "destino": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "texto",
+          "consequencia",
+          "destino"
+        ]
+      }
+    },
+    "eu_alternativo": {
+      "type": "string"
+    },
+    "atmosfera": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "frase": {
+      "type": "string"
+    },
+    "cor": {
+      "type": "string"
+    },
+    "estabilidade": {
+      "type": "number"
+    },
+    "habilidades": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "condicao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "descricao",
+          "condicao"
+        ]
+      }
+    },
+    "desafio_vencido": {
+      "type": "boolean",
+      "default": false
+    },
+    "imagem_url": {
+      "type": "string"
+    },
+    "origem_id": {
+      "type": "string"
+    },
+    "porta_origem": {
+      "type": "string"
+    },
+    "semente": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "nome"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

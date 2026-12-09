@@ -1,0 +1,142 @@
+{
+  "name": "Dossie",
+  "type": "object",
+  "properties": {
+    "numero": {
+      "type": "number"
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "vitima_nome": {
+      "type": "string"
+    },
+    "vitima_idade": {
+      "type": "string"
+    },
+    "vitima_contexto": {
+      "type": "string"
+    },
+    "relato": {
+      "type": "string"
+    },
+    "suspeitos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "relacao": {
+            "type": "string"
+          },
+          "alibi": {
+            "type": "string"
+          },
+          "motivo": {
+            "type": "string"
+          },
+          "depoimento": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "nome",
+          "relacao",
+          "alibi",
+          "motivo",
+          "depoimento"
+        ]
+      }
+    },
+    "evidencias": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "titulo",
+          "descricao"
+        ]
+      }
+    },
+    "culpado_id": {
+      "type": "string"
+    },
+    "solucao": {
+      "type": "string"
+    },
+    "reflexao": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "aberto",
+        "resolvido",
+        "errado"
+      ],
+      "default": "aberto"
+    }
+  },
+  "required": [
+    "titulo"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "name": "Artefato",
+  "type": "object",
+  "properties": {
+    "nome": {
+      "type": "string"
+    },
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "item",
+        "evidencia"
+      ],
+      "default": "item"
+    },
+    "descricao": {
+      "type": "string"
+    },
+    "raridade": {
+      "type": "string",
+      "enum": [
+        "comum",
+        "incomum",
+        "raro",
+        "lendario"
+      ],
+      "default": "comum"
+    },
+    "uso_investigacao": {
+      "type": "string"
+    },
+    "origem_mundo": {
+      "type": "string"
+    },
+    "origem_codigo": {
+      "type": "string"
+    },
+    "realidade_id": {
+      "type": "string"
+    },
+    "cor": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "nome",
+    "tipo"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

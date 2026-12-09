@@ -1,0 +1,169 @@
+@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@200;300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 9% 3%;
+    --foreground: 40 22% 93%;
+    --card: 240 7% 6%;
+    --card-foreground: 40 22% 93%;
+    --popover: 240 7% 5%;
+    --popover-foreground: 40 22% 93%;
+    --primary: 36 90% 60%;
+    --primary-foreground: 240 12% 4%;
+    --secondary: 240 6% 11%;
+    --secondary-foreground: 40 22% 93%;
+    --muted: 240 6% 10%;
+    --muted-foreground: 240 5% 58%;
+    --accent: 240 6% 14%;
+    --accent-foreground: 40 22% 93%;
+    --destructive: 0 62% 46%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 6% 15%;
+    --input: 240 6% 16%;
+    --ring: 36 90% 60%;
+    --chart-1: 36 90% 60%;
+    --chart-2: 190 55% 52%;
+    --chart-3: 280 45% 58%;
+    --chart-4: 0 55% 55%;
+    --chart-5: 150 40% 48%;
+    --radius: 0.25rem;
+    --font-heading: "Instrument Serif", Georgia, serif;
+    --font-body: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Instrument Serif", Georgia, serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --sidebar-background: 240 7% 5%;
+    --sidebar-foreground: 40 22% 93%;
+    --sidebar-primary: 36 90% 60%;
+    --sidebar-primary-foreground: 240 12% 4%;
+    --sidebar-accent: 240 6% 12%;
+    --sidebar-accent-foreground: 40 22% 93%;
+    --sidebar-border: 240 6% 15%;
+    --sidebar-ring: 36 90% 60%;
+  }
+
+  .dark {
+    --background: 240 9% 3%;
+    --foreground: 40 22% 93%;
+    --card: 240 7% 6%;
+    --card-foreground: 40 22% 93%;
+    --popover: 240 7% 5%;
+    --popover-foreground: 40 22% 93%;
+    --primary: 36 90% 60%;
+    --primary-foreground: 240 12% 4%;
+    --secondary: 240 6% 11%;
+    --secondary-foreground: 40 22% 93%;
+    --muted: 240 6% 10%;
+    --muted-foreground: 240 5% 58%;
+    --accent: 240 6% 14%;
+    --accent-foreground: 40 22% 93%;
+    --destructive: 0 62% 46%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 6% 15%;
+    --input: 240 6% 16%;
+    --ring: 36 90% 60%;
+    --chart-1: 36 90% 60%;
+    --chart-2: 190 55% 52%;
+    --chart-3: 280 45% 58%;
+    --chart-4: 0 55% 55%;
+    --chart-5: 150 40% 48%;
+    --radius: 0.25rem;
+    --font-heading: "Instrument Serif", Georgia, serif;
+    --font-body: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "Instrument Serif", Georgia, serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --sidebar-background: 240 7% 5%;
+    --sidebar-foreground: 40 22% 93%;
+    --sidebar-primary: 36 90% 60%;
+    --sidebar-primary-foreground: 240 12% 4%;
+    --sidebar-accent: 240 6% 12%;
+    --sidebar-accent-foreground: 40 22% 93%;
+    --sidebar-border: 240 6% 15%;
+    --sidebar-ring: 36 90% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.28);
+  }
+}
+
+@keyframes porta-luz {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes revelar {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes respirar {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.5; }
+  50% { transform: translate3d(1%, -2%, 0) scale(1.12); opacity: 0.85; }
+}
+
+@keyframes varrer {
+  0% { transform: translateY(-120%); }
+  100% { transform: translateY(320%); }
+}
+
+.porta-luz {
+  animation: porta-luz 7s ease-in-out infinite;
+}
+
+.revelar {
+  animation: revelar 0.9s cubic-bezier(0.16, 0.84, 0.28, 1) both;
+}
+
+.respirar {
+  animation: respirar 14s ease-in-out infinite;
+}
+
+.varrer {
+  animation: varrer 3.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .porta-luz,
+  .revelar,
+  .respirar,
+  .varrer {
+    animation: none;
+  }
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
