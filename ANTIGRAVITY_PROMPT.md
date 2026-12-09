@@ -32,12 +32,13 @@ O projeto já possui:
 
 1. Corredor 3D navegável em `src/components/corredor/Corredor3D.jsx`, com avatar, névoa, partículas, piso refletivo, bloom, portais, estrelas e iluminação ciano/âmbar.
 2. Mundos narrativos em `src/pages/Mundo.jsx`, com desafio de memória, desafio de sequência, habilidades, artefatos, guia IA e encontro com eu alternativo.
-3. Caixa de artefatos em `src/pages/Caixa.jsx`, incluindo `FerramentasInterativas.jsx` com Lente do Vazio, Chave de Eco e Radar de Linhagens.
-4. Mapa 2D e mapa 3D em `src/pages/Mapa.jsx`.
-5. Mapa 3D procedural em `src/components/registro/Mapa3D.jsx`, com nós clicáveis, conexões encadeadas, estrelas, iluminação, bloom, órbita da câmera e abertura direta de uma fase.
-6. Trilha musical em `public/audio/doorverse-suspense.mp3`.
-7. Sistema de áudio em `src/lib/som.js`, com mute persistente, trilha em loop, cena sonora do mapa, drone ambiente e efeitos para foco, seleção, câmera, troca 2D/3D e entrada em fases.
-8. Rotas principais em `public/manus-routes.json`.
+3. Ambientes 3D procedurais em `src/components/mundo/Ambiente3D.jsx`, com variações para cidade, oceano, estação e anomalia, materiais PBR, sombras, névoa, partículas, bloom e descarte de recursos.
+4. Caixa de artefatos em `src/pages/Caixa.jsx`, incluindo `FerramentasInterativas.jsx` com Lente do Vazio, Chave de Eco e Radar de Linhagens.
+5. Mapa 2D e mapa 3D em `src/pages/Mapa.jsx`.
+6. Mapa 3D procedural em `src/components/registro/Mapa3D.jsx`, com nós clicáveis, conexões encadeadas, estrelas, iluminação, bloom, órbita da câmera e abertura direta de uma fase.
+7. Trilha musical em `public/audio/doorverse-suspense.mp3`.
+8. Sistema de áudio em `src/lib/som.js`, com mute persistente, trilha em loop, cena sonora do mapa, drone ambiente e efeitos para foco, seleção, câmera, troca 2D/3D e entrada em fases.
+9. Rotas principais em `public/manus-routes.json`.
 
 ## Regras de continuidade
 

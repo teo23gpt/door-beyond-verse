@@ -12,6 +12,7 @@ import DesafioMemoria from "@/components/mundo/DesafioMemoria";
 import DesafioSequencia from "@/components/mundo/DesafioSequencia";
 import HabilidadesMundo from "@/components/mundo/HabilidadesMundo";
 import ColetarArtefatos from "@/components/mundo/ColetarArtefatos";
+import Ambiente3D from "@/components/mundo/Ambiente3D";
 
 export default function Mundo() {
   const { id } = useParams();
@@ -179,9 +180,13 @@ export default function Mundo() {
             src={realidade.imagem_url}
             alt={realidade.nome}
             fittingType="fill"
-            className="absolute inset-0 h-full w-full object-cover opacity-60"
+            className="absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-screen"
           />
         )}
+        <Ambiente3D realidade={realidade} cor={cor} estabilidade={estabilidade} />
+        <p className="pointer-events-none absolute left-5 top-6 z-10 font-mono text-[9px] uppercase tracking-[0.3em] text-foreground/60 md:left-8">
+          ambiente 3D · leitura atmosférica
+        </p>
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-background/70" />
         <div
           className="porta-luz pointer-events-none absolute inset-x-0 bottom-0 h-40"
