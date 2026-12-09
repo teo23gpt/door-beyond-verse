@@ -5,6 +5,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { Som } from "@/lib/som";
 
 const POSICAO = (no, maxDepth) => new THREE.Vector3(
   (no.d - maxDepth / 2) * 5.6,
@@ -149,6 +150,7 @@ export default function Mapa3D({ nos, arestas, maxDepth, rota, onSelecionar }) {
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    let ultimoHover = null;
     const onPointerMove = (event) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -156,6 +158,13 @@ export default function Mapa3D({ nos, arestas, maxDepth, rota, onSelecionar }) {
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(nodes.map((node) => node.group.children[0]), false);
       renderer.domElement.style.cursor = hits.length ? "pointer" : "grab";
+      const id = hits[0]?.object.parent?.userData.id || null;
+      if (id && id !== ultimoHover) {
+        ultimoHover = id;
+        const no = nos.find((item) => item.r.id === id);
+        Som.mapaFoco(no?.d || 0);
+      }
+      if (!id) ultimoHover = null;
     };
     const onClick = (event) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -163,10 +172,17 @@ export default function Mapa3D({ nos, arestas, maxDepth, rota, onSelecionar }) {
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(nodes.map((node) => node.group.children[0]), false);
-      if (hits[0]?.object.parent?.userData.id) selecionarRef.current?.(hits[0].object.parent.userData.id);
+      if (hits[0]?.object.parent?.userData.id) {
+        const id = hits[0].object.parent.userData.id;
+        const no = nos.find((item) => item.r.id === id);
+        Som.mapaSelecionar(no?.d || 0);
+        selecionarRef.current?.(id);
+      }
     };
+    const onControlsStart = () => Som.mapaFoco(0);
     renderer.domElement.addEventListener("pointermove", onPointerMove);
     renderer.domElement.addEventListener("click", onClick);
+    controls.addEventListener("start", onControlsStart);
 
     let raf;
     let t = 0;
@@ -202,6 +218,7 @@ export default function Mapa3D({ nos, arestas, maxDepth, rota, onSelecionar }) {
       window.removeEventListener("resize", resize);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("click", onClick);
+      controls.removeEventListener("start", onControlsStart);
       controls.dispose();
       starGeometry.dispose();
       floor.geometry.dispose();

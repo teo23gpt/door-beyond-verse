@@ -4,6 +4,7 @@ import { ArrowUpRight, Compass, Sparkles, Layers, Box, Map as MapIcon, Route } f
 import { base44 } from "@/api/base44Client";
 import CorredorNav from "@/components/corredor/CorredorNav";
 import Mapa3D from "@/components/registro/Mapa3D";
+import { Som } from "@/lib/som";
 
 const LEIS = [
   { nome: "Entrelaçamento", desc: "Realidades que se tocam no ponto de divergência." },
@@ -24,6 +25,15 @@ export default function Mapa() {
   const [ativo, setAtivo] = useState(null);
   const [modo3d, setModo3d] = useState(true);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    Som.setCena("mapa");
+    Som.setAmbiente("mapa");
+    return () => {
+      Som.limparAmbiente();
+      Som.setCena("corredor");
+    };
+  }, []);
 
   useEffect(() => {
     base44.entities.Realidade.filter({}, { sort: "numero_porta", limit: 150 })
@@ -155,8 +165,8 @@ export default function Mapa() {
                 {rota ? `${rota.length} elos na rota selecionada` : "selecione um nó para encadear a rota"}
               </div>
               <div className="flex items-center gap-1 border border-border/70 p-1">
-                <button type="button" onClick={() => setModo3d(false)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] transition-colors ${!modo3d ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}><MapIcon className="h-3 w-3" /> 2D</button>
-                <button type="button" onClick={() => setModo3d(true)} className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] transition-colors ${modo3d ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}><Box className="h-3 w-3" /> 3D imersivo</button>
+                <button type="button" onClick={() => { Som.mapaModo(0); setModo3d(false); }} className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] transition-colors ${!modo3d ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}><MapIcon className="h-3 w-3" /> 2D</button>
+                <button type="button" onClick={() => { Som.mapaModo(1); setModo3d(true); }} className={`inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] transition-colors ${modo3d ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"}`}><Box className="h-3 w-3" /> 3D imersivo</button>
               </div>
             </div>
             {items === null ? (
@@ -182,7 +192,7 @@ export default function Mapa() {
                     <p className="font-mono text-[9px] uppercase tracking-[0.22em] text-primary">núcleo selecionado</p>
                     <p className="mt-2 font-display text-lg leading-tight text-foreground">{dados.porId[ativo].nome}</p>
                     <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">{dados.porId[ativo].codigo}</p>
-                    <button type="button" onClick={() => navigate(`/mundo/${ativo}`)} className="mt-3 border border-primary/50 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-primary transition-colors hover:bg-primary/10">entrar nesta fase</button>
+                    <button type="button" onClick={() => { Som.mapaAbrir(); navigate(`/mundo/${ativo}`); }} className="mt-3 border border-primary/50 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.16em] text-primary transition-colors hover:bg-primary/10">entrar nesta fase</button>
                   </div>
                 )}
                 <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center">
