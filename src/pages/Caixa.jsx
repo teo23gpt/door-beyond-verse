@@ -6,6 +6,7 @@ import { ptBR } from "date-fns/locale";
 import { base44 } from "@/api/base44Client";
 import CorredorNav from "@/components/corredor/CorredorNav";
 import DetalheArtefato from "@/components/caixa/DetalheArtefato";
+import FerramentasInterativas from "@/components/caixa/FerramentasInterativas";
 
 const RARIDADE = {
   comum: { label: "comum", classe: "text-muted-foreground", borda: "border-border/70", luz: "rgba(120,140,160,0.25)", nivel: 1 },
@@ -109,6 +110,8 @@ export default function Caixa() {
             />
           </div>
         </div>
+
+        <FerramentasInterativas />
 
         {artefatos === null ? (
           <div className="mt-10 grid gap-4 sm:grid-cols-2">

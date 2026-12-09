@@ -135,6 +135,33 @@ export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
     scene.background = new THREE.Color(0x04070a);
     scene.fog = new THREE.FogExp2(0x050a10, 0.03);
 
+    // Campo estelar e anéis de portal: dão profundidade e um horizonte vivo ao corredor.
+    const estrelaCount = 260;
+    const estrelaPos = new Float32Array(estrelaCount * 3);
+    for (let i = 0; i < estrelaCount; i++) {
+      estrelaPos[i * 3] = (Math.random() - 0.5) * 34;
+      estrelaPos[i * 3 + 1] = 1.2 + Math.random() * 13;
+      estrelaPos[i * 3 + 2] = 7 - Math.random() * 60;
+    }
+    const estrelasGeo = new THREE.BufferGeometry();
+    estrelasGeo.setAttribute("position", new THREE.BufferAttribute(estrelaPos, 3));
+    const estrelas = new THREE.Points(estrelasGeo, new THREE.PointsMaterial({ color: 0x8fb9d1, size: 0.07, transparent: true, opacity: 0.62, depthWrite: false }));
+    scene.add(estrelas);
+    const portais = [
+      { z: -10, cor: 0x00e1ff, escala: 1.4 },
+      { z: -28, cor: 0xff7a28, escala: 1.05 },
+      { z: -43, cor: 0x9b7cff, escala: 1.7 },
+    ].map(({ z, cor, escala }) => {
+      const grupo = new THREE.Group();
+      const material = new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.46, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const anel = new THREE.Mesh(new THREE.TorusGeometry(1.7 * escala, 0.035, 12, 64), material);
+      anel.rotation.y = Math.PI / 2;
+      grupo.add(anel);
+      grupo.position.set(0, 2.2, z);
+      scene.add(grupo);
+      return { grupo, anel, material };
+    });
+
     const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 160);
     camera.position.set(5.2, 3.4, 9);
 
@@ -440,6 +467,12 @@ export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
       // LED pulsante sutil
       ledMat.emissiveIntensity = 3.2 + Math.sin(t * 1.4) * 0.3;
       luzCiano.intensity = 2.2 + Math.sin(t * 1.4) * 0.3;
+      estrelas.rotation.y = Math.sin(t * 0.08) * 0.025;
+      portais.forEach(({ grupo, anel, material }, i) => {
+        anel.rotation.z += 0.002 + i * 0.0007;
+        grupo.position.y = 2.2 + Math.sin(t * 0.7 + i) * 0.12;
+        material.opacity = 0.32 + Math.abs(Math.sin(t * 1.3 + i)) * 0.24;
+      });
 
       controls.target.y = 1.5 + Math.sin(t * 0.6) * 0.03;
       controls.autoRotate = orbitarRef.current;
@@ -468,6 +501,8 @@ export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
       controls.dispose();
       fogMat.map?.dispose?.();
       corrMat.map?.dispose?.();
+      estrelasGeo.dispose();
+      portais.forEach(({ anel, material }) => { anel.geometry.dispose(); material.dispose(); });
       avatarTex?.dispose?.();
       paredeMat.map?.dispose?.();
       composer.dispose();

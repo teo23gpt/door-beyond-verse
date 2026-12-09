@@ -9,6 +9,7 @@ import EncontroEuAlternativo from "@/components/mundo/EncontroEuAlternativo";
 import NavegacaoMundos from "@/components/mundo/NavegacaoMundos";
 import GuiaIA from "@/components/mundo/GuiaIA";
 import DesafioMemoria from "@/components/mundo/DesafioMemoria";
+import DesafioSequencia from "@/components/mundo/DesafioSequencia";
 import HabilidadesMundo from "@/components/mundo/HabilidadesMundo";
 import ColetarArtefatos from "@/components/mundo/ColetarArtefatos";
 
@@ -313,6 +314,8 @@ export default function Mundo() {
         )}
 
         <DesafioMemoria realidade={realidade} onVencer={vencerDesafio} />
+
+        <DesafioSequencia realidade={realidade} onVencer={vencerDesafio} />
 
         <HabilidadesMundo realidade={realidade} />
 
