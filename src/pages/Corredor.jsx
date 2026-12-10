@@ -6,15 +6,19 @@ import CorredorInfinito from "@/components/corredor/CorredorInfinito";
 import AberturaOverlay from "@/components/corredor/AberturaOverlay";
 import { Box, Columns2 } from "lucide-react";
 import { Som } from "@/lib/som";
+import { inscreverProgresso, obterProgresso, registrarAberturaPorta } from "@/lib/progressoMapa";
 
 const Corredor3D = lazy(() => import("@/components/corredor/Corredor3D"));
 
 export default function Corredor() {
   const [realidades, setRealidades] = useState(null);
+  const [progresso, setProgresso] = useState(() => obterProgresso());
   const [abrindo, setAbrindo] = useState(false);
   const [erro, setErro] = useState("");
   const [modo3D, setModo3D] = useState(false);
   const navigate = useNavigate();
+
+  useEffect(() => inscreverProgresso(setProgresso), []);
 
   const proxima = useMemo(
     () => (realidades || []).reduce((maior, r) => Math.max(maior, Number(r.numero_porta) || 0), 0) + 1,
@@ -49,6 +53,7 @@ export default function Corredor() {
         codigo: `PORTA ${String(proxima).padStart(3, "0")}`,
       });
 
+      registrarAberturaPorta(criada);
       navigate(`/mundo/${criada.id}`);
     } catch {
       setAbrindo(false);
@@ -61,7 +66,13 @@ export default function Corredor() {
       <CorredorNav />
       <button
         type="button"
-        onClick={() => setModo3D((v) => !v)}
+        onClick={() =>
+          setModo3D((v) => {
+            const proximo = !v;
+            Som.mapaModo(proximo ? 1 : 0);
+            return proximo;
+          })
+        }
         className="absolute right-5 top-20 z-30 flex items-center gap-2 border border-border/70 bg-background/60 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.24em] text-muted-foreground backdrop-blur transition-colors hover:border-primary/50 hover:text-primary md:right-8"
       >
         {modo3D ? <Columns2 className="h-3.5 w-3.5" /> : <Box className="h-3.5 w-3.5" />}
@@ -81,14 +92,17 @@ export default function Corredor() {
         >
           <Corredor3D
             realidades={realidades}
+            progresso={progresso}
             proxima={proxima}
             onAbrir={abrirPorta}
+            onEntrar={(id) => navigate(`/mundo/${id}`)}
             abrindo={abrindo}
           />
         </Suspense>
       ) : (
         <CorredorInfinito
           realidades={realidades}
+          progresso={progresso}
           proxima={proxima}
           onAbrir={abrirPorta}
           abrindo={abrindo}

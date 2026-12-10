@@ -53,6 +53,7 @@ function estadoInicial() {
     visitadas: {},
     desafiosConcluidos: {},
     conexoesDesbloqueadas: {},
+    eventos: [],
     rotaAtiva: {
       selecionadaId: null,
       caminhoIds: [],
@@ -82,6 +83,7 @@ function normalizarProgresso(bruto) {
       bruto.conexoesDesbloqueadas && typeof bruto.conexoesDesbloqueadas === "object"
         ? { ...bruto.conexoesDesbloqueadas }
         : {},
+    eventos: Array.isArray(bruto.eventos) ? bruto.eventos.slice(0, 120) : [],
     rotaAtiva: {
       ...base.rotaAtiva,
       ...(bruto.rotaAtiva && typeof bruto.rotaAtiva === "object" ? bruto.rotaAtiva : {}),
@@ -285,16 +287,64 @@ export function montarCadeiaRota(ativoId, porId = {}, filhosPorOrigem = {}, prog
   };
 }
 
-export function registrarVisita(realidadeId) {
+function criarEvento({ tipo, realidadeId, codigo = "", nome = "", detalhe = "", data = new Date().toISOString() }) {
+  return {
+    id: `${tipo}-${realidadeId || "geral"}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    tipo,
+    realidadeId: realidadeId || null,
+    codigo,
+    nome,
+    detalhe,
+    data,
+  };
+}
+
+function anexarEventos(listaAtual, novos) {
+  const adicionados = Array.isArray(novos) ? novos : [novos];
+  return [...adicionados, ...(listaAtual || [])].slice(0, 120);
+}
+
+export function registrarVisita(realidadeId, meta = null) {
   if (!realidadeId) return cacheProgresso;
   const atual = obterProgresso();
   if (atual.visitadas[realidadeId]) return atual;
+  const agora = new Date().toISOString();
+  const evento = criarEvento({
+    tipo: "visita",
+    realidadeId,
+    codigo: meta?.codigo || "",
+    nome: meta?.nome || "",
+    detalhe: "Primeira travessia registrada nesta realidade.",
+    data: agora,
+  });
   return emitir({
     ...atual,
     visitadas: {
       ...atual.visitadas,
-      [realidadeId]: new Date().toISOString(),
+      [realidadeId]: agora,
     },
+    eventos: anexarEventos(atual.eventos, evento),
+  });
+}
+
+export function registrarAberturaPorta(realidade, origem = null, escolhaTexto = "") {
+  if (!realidade?.id) return cacheProgresso;
+  const atual = obterProgresso();
+  const agora = new Date().toISOString();
+  const detalhe = origem
+    ? `Aberta a partir de ${origem.codigo || origem.nome}${escolhaTexto ? ` · “${escolhaTexto}”` : ""}.`
+    : "Nova porta aberta diretamente no corredor.";
+  const evento = criarEvento({
+    tipo: "abertura",
+    realidadeId: realidade.id,
+    codigo: realidade.codigo || "",
+    nome: realidade.nome || "",
+    detalhe,
+    data: agora,
+  });
+  return emitir({
+    ...atual,
+    eventos: anexarEventos(atual.eventos, evento),
   });
 }
 
@@ -318,15 +368,28 @@ export function registrarDesafioConcluido(realidadeId, tipo = "memoria", todasRe
     porId[r.id] = r;
   });
 
+  const origem = porId[realidadeId];
   const novasConexoes = { ...atual.conexoesDesbloqueadas };
   const desbloqueadas = [];
+  const novosEventos = [
+    criarEvento({
+      tipo: "desafio",
+      realidadeId,
+      codigo: origem?.codigo || "",
+      nome: origem?.nome || "",
+      detalhe:
+        tipo === "sequencia"
+          ? "Protocolo de convergência concluído (+12 estabilidade)."
+          : "Desafio da memória concluído (+8 estabilidade).",
+      data: agora,
+    }),
+  ];
 
   (todasRealidades || []).forEach((r) => {
     if (r.origem_id !== realidadeId) return;
     if (!r.requer_desafio_origem && !r.bloqueada) return;
     const chave = chaveConexao(realidadeId, r.id);
     if (!novasConexoes[chave]) {
-      const origem = porId[realidadeId];
       const info = {
         chave,
         origemId: realidadeId,
@@ -339,6 +402,16 @@ export function registrarDesafioConcluido(realidadeId, tipo = "memoria", todasRe
       };
       novasConexoes[chave] = info;
       desbloqueadas.push(info);
+      novosEventos.unshift(
+        criarEvento({
+          tipo: "desbloqueio",
+          realidadeId: r.id,
+          codigo: r.codigo || "",
+          nome: r.nome || "",
+          detalhe: `Conexão ${info.origemCodigo} → ${info.destinoCodigo} liberada no mapa.`,
+          data: agora,
+        })
+      );
     }
   });
 
@@ -350,6 +423,7 @@ export function registrarDesafioConcluido(realidadeId, tipo = "memoria", todasRe
     },
     desafiosConcluidos: novosDesafios,
     conexoesDesbloqueadas: novasConexoes,
+    eventos: anexarEventos(atual.eventos, novosEventos),
   });
 
   return { progresso, desbloqueadas };
@@ -373,30 +447,145 @@ export function marcarDesbloqueiosVistos() {
   });
 }
 
-export function alternarFavorito(realidadeId) {
+export function alternarFavorito(realidadeId, meta = null) {
   if (!realidadeId) return false;
   const atual = obterProgresso();
   const proximoValor = !atual.favoritos[realidadeId];
   const favoritos = { ...atual.favoritos };
+  let eventos = atual.eventos;
   if (proximoValor) {
     favoritos[realidadeId] = true;
+    eventos = anexarEventos(
+      eventos,
+      criarEvento({
+        tipo: "favorito",
+        realidadeId,
+        codigo: meta?.codigo || "",
+        nome: meta?.nome || "",
+        detalhe: "Marcada como realidade favorita no mapa.",
+      })
+    );
   } else {
     delete favoritos[realidadeId];
   }
-  emitir({ ...atual, favoritos });
+  emitir({ ...atual, favoritos, eventos });
   return proximoValor;
 }
 
-export function salvarNota(realidadeId, texto) {
+export function salvarNota(realidadeId, texto, meta = null) {
   if (!realidadeId) return cacheProgresso;
   const atual = obterProgresso();
   const notas = { ...atual.notas };
-  if (texto && texto.trim().length > 0) {
+  let eventos = atual.eventos || [];
+  const limpo = texto ? texto.trim() : "";
+
+  if (limpo.length > 0) {
     notas[realidadeId] = texto;
+    const resumo = limpo.length > 88 ? `${limpo.slice(0, 85)}...` : limpo;
+    const existenteIdx = eventos.findIndex(
+      (ev) => ev.tipo === "nota" && ev.realidadeId === realidadeId
+    );
+    const novoEvento = criarEvento({
+      tipo: "nota",
+      realidadeId,
+      codigo: meta?.codigo || "",
+      nome: meta?.nome || "",
+      detalhe: `“${resumo}”`,
+    });
+    if (existenteIdx >= 0) {
+      eventos = [novoEvento, ...eventos.filter((_, idx) => idx !== existenteIdx)].slice(0, 120);
+    } else {
+      eventos = anexarEventos(eventos, novoEvento);
+    }
   } else {
     delete notas[realidadeId];
   }
-  return emitir({ ...atual, notas });
+  return emitir({ ...atual, notas, eventos });
+}
+
+export function construirLinhaTempo(realidades = [], progresso = cacheProgresso) {
+  const porId = {};
+  (realidades || []).forEach((r) => {
+    porId[r.id] = r;
+  });
+
+  const registrados = (progresso?.eventos || []).map((ev) => {
+    const r = ev.realidadeId ? porId[ev.realidadeId] : null;
+    return {
+      ...ev,
+      codigo: ev.codigo || r?.codigo || "",
+      nome: ev.nome || r?.nome || "Realidade desconhecida",
+      cor: r?.cor || null,
+    };
+  });
+
+  const chavesExistentes = new Set(
+    registrados.map((ev) => `${ev.tipo}:${ev.realidadeId || ""}`)
+  );
+
+  const inferidos = [];
+  (realidades || []).forEach((r, idx) => {
+    const baseTime = r.created_date ? new Date(r.created_date).getTime() : Date.now() - (realidades.length - idx) * 60000;
+    const dataBase = new Date(Number.isFinite(baseTime) ? baseTime + idx * 1000 : Date.now()).toISOString();
+
+    if (r.visitada && !chavesExistentes.has(`visita:${r.id}`)) {
+      inferidos.push({
+        id: `inf-visita-${r.id}`,
+        tipo: "visita",
+        realidadeId: r.id,
+        codigo: r.codigo || "",
+        nome: r.nome || "",
+        detalhe: r.origem_id && porId[r.origem_id]
+          ? `Ramo alcançado a partir de ${porId[r.origem_id].codigo}.`
+          : "Coordenada inicial atravessada no corredor.",
+        data: progresso?.visitadas?.[r.id] || dataBase,
+        cor: r.cor || null,
+      });
+    } else if (!r.visitada && !estaBloqueada(r, porId, progresso) && !chavesExistentes.has(`abertura:${r.id}`)) {
+      inferidos.push({
+        id: `inf-abertura-${r.id}`,
+        tipo: "abertura",
+        realidadeId: r.id,
+        codigo: r.codigo || "",
+        nome: r.nome || "",
+        detalhe: "Coordenada detectada no corredor, pronta para exploração.",
+        data: dataBase,
+        cor: r.cor || null,
+      });
+    }
+
+    if (estaDesafioConcluido(r, progresso) && !chavesExistentes.has(`desafio:${r.id}`)) {
+      inferidos.push({
+        id: `inf-desafio-${r.id}`,
+        tipo: "desafio",
+        realidadeId: r.id,
+        codigo: r.codigo || "",
+        nome: r.nome || "",
+        detalhe: "Desafio concluído e realidade estabilizada.",
+        data: progresso?.desafiosConcluidos?.[r.id]?.concluidoEm || dataBase,
+        cor: r.cor || null,
+      });
+    }
+  });
+
+  Object.values(progresso?.conexoesDesbloqueadas || {}).forEach((con) => {
+    if (!con || chavesExistentes.has(`desbloqueio:${con.destinoId}`)) return;
+    const r = porId[con.destinoId];
+    inferidos.push({
+      id: `inf-desb-${con.chave}`,
+      tipo: "desbloqueio",
+      realidadeId: con.destinoId,
+      codigo: con.destinoCodigo || r?.codigo || "",
+      nome: con.destinoNome || r?.nome || "",
+      detalhe: `Conexão ${con.origemCodigo} → ${con.destinoCodigo} liberada no mapa.`,
+      data: con.desbloqueadaEm || new Date().toISOString(),
+      cor: r?.cor || "#34dbe5",
+    });
+  });
+
+  return [...registrados, ...inferidos].sort(
+    (a, b) => new Date(b.data).getTime() - new Date(a.data).getTime()
+  );
 }
 
 export function salvarRotaAtiva({ selecionadaId, caminhoIds = [], proximoId = null }) {

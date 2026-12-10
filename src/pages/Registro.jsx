@@ -5,6 +5,7 @@ import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import CorredorNav from "@/components/corredor/CorredorNav";
 import TeiaRealidades from "@/components/registro/TeiaRealidades";
+import LinhaTempoJornada from "@/components/registro/LinhaTempoJornada";
 import {
   ESTADOS_FASE,
   calcularEstadoFase,
@@ -55,6 +56,12 @@ export default function Registro() {
               Passe o mouse para destacar a linhagem de uma realidade. Clique para revisitá-la.
             </p>
           </section>
+        )}
+
+        {realidades && realidades.length > 0 && (
+          <div className="mt-12">
+            <LinhaTempoJornada realidades={realidades} progresso={progresso} limite={10} />
+          </div>
         )}
 
         <div className="mt-12">

@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Compass,
   Crosshair,
+  Download,
   Eye,
   EyeOff,
   Layers,
@@ -25,6 +26,8 @@ import { base44 } from "@/api/base44Client";
 import CorredorNav from "@/components/corredor/CorredorNav";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Som } from "@/lib/som";
+import { exportarMapaPNG } from "@/lib/exportarMapa";
+import LinhaTempoJornada from "@/components/registro/LinhaTempoJornada";
 
 const Mapa3D = lazy(() => import("@/components/registro/Mapa3D"));
 import {
@@ -71,6 +74,9 @@ export default function Mapa() {
   const [cameraComando, setCameraComando] = useState(null);
   const [notaTexto, setNotaTexto] = useState("");
   const [notaSalva, setNotaSalva] = useState(false);
+  const [exportando, setExportando] = useState(false);
+  const [exportadoOk, setExportadoOk] = useState(false);
+  const captura3DRef = useRef(null);
   const somDesbloqueioTocadoRef = useRef(false);
   const isMobile = useIsMobile();
   const navigate = useNavigate();
@@ -302,7 +308,7 @@ export default function Mapa() {
   );
 
   const handleFavorito = (id) => {
-    const novo = alternarFavorito(id);
+    const novo = alternarFavorito(id, dados.porId[id]);
     Som.mapaFavorito(novo);
   };
 
@@ -310,10 +316,37 @@ export default function Mapa() {
     const valor = e.target.value;
     setNotaTexto(valor);
     if (!ativo) return;
-    salvarNota(ativo, valor);
+    salvarNota(ativo, valor, dados.porId[ativo]);
     setNotaSalva(true);
     window.clearTimeout(window.__doorMapaNotaTimer);
     window.__doorMapaNotaTimer = window.setTimeout(() => setNotaSalva(false), 1500);
+  };
+
+  const registrarCaptura3D = useCallback((fn) => {
+    captura3DRef.current = fn;
+  }, []);
+
+  const handleExportarPNG = async () => {
+    if (exportando || !dados.total) return;
+    setExportando(true);
+    try {
+      const snapshot3D = modo3d && captura3DRef.current ? captura3DRef.current() : null;
+      await exportarMapaPNG({
+        modo: modo3d ? "3d" : "2d",
+        snapshot3D,
+        dados,
+        rota,
+        leis: LEIS,
+      });
+      Som.mapaSelecionar(2);
+      setExportadoOk(true);
+      window.clearTimeout(window.__doorExportTimer);
+      window.__doorExportTimer = window.setTimeout(() => setExportadoOk(false), 2200);
+    } catch {
+      /* falha silenciosa de exportação */
+    } finally {
+      setExportando(false);
+    }
   };
 
   const handleFallback2D = useCallback(() => {
@@ -563,6 +596,23 @@ export default function Mapa() {
                   </>
                 )}
 
+                {dados.total > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleExportarPNG}
+                    disabled={exportando}
+                    title="Exportar mapa atual como imagem PNG"
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.14em] transition-colors disabled:opacity-50 ${
+                      exportadoOk
+                        ? "border-[#34dbe5]/60 bg-[#34dbe5]/15 text-[#34dbe5]"
+                        : "border-border/70 text-muted-foreground hover:border-primary/50 hover:text-primary"
+                    }`}
+                  >
+                    {exportadoOk ? <CheckCircle2 className="h-3 w-3" /> : <Download className="h-3 w-3" />}
+                    <span className="hidden sm:inline">{exportadoOk ? "PNG salvo" : "Exportar PNG"}</span>
+                  </button>
+                )}
+
                 <div className="flex items-center gap-1 border border-border/70 p-0.5" role="group" aria-label="Modo de visualização do mapa">
                   <button
                     type="button"
@@ -687,6 +737,7 @@ export default function Mapa() {
                     onSelecionar={(id) => selecionarNo(id, false)}
                     onAbrir={abrirFase}
                     onFallback2D={handleFallback2D}
+                    onRegistrarCaptura={registrarCaptura3D}
                   />
                 </Suspense>
 
@@ -1126,6 +1177,20 @@ export default function Mapa() {
             </button>
           </aside>
         </div>
+
+        {items && items.length > 0 && (
+          <div className="mt-8">
+            <LinhaTempoJornada
+              realidades={items}
+              progresso={progresso}
+              onSelecionarNo={(id) => {
+                selecionarNo(id, true);
+                window.scrollTo({ top: 140, behavior: "smooth" });
+              }}
+              limite={8}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

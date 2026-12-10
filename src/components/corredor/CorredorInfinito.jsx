@@ -1,22 +1,34 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Clapperboard, Pause } from "lucide-react";
 import PortaCorredor from "./PortaCorredor";
+import { calcularEstadoFase, motivoBloqueio, obterProgresso } from "@/lib/progressoMapa";
 
 const LINHAS = Array.from({ length: 11 }, (_, i) => i * 10);
 
-export default function CorredorInfinito({ realidades, proxima, onAbrir, abrindo }) {
+export default function CorredorInfinito({ realidades, progresso, proxima, onAbrir, abrindo }) {
   const trilhoRef = useRef(null);
   const frenteRef = useRef(null);
   const pronto = useRef(false);
   const [animando, setAnimando] = useState(false);
 
-  const origemMapa = useMemo(() => {
+  const prog = progresso || obterProgresso();
+
+  const { origemMapa, porId, resumo } = useMemo(() => {
     const mapa = {};
+    const idMap = {};
     (realidades || []).forEach((r) => {
       mapa[r.id] = r.codigo;
+      idMap[r.id] = r;
     });
-    return mapa;
-  }, [realidades]);
+    let concluidas = 0;
+    let bloqueadas = 0;
+    (realidades || []).forEach((r) => {
+      const est = calcularEstadoFase(r, idMap, prog);
+      if (est === "concluida") concluidas += 1;
+      if (est === "bloqueada") bloqueadas += 1;
+    });
+    return { origemMapa: mapa, porId: idMap, resumo: { concluidas, bloqueadas } };
+  }, [realidades, prog]);
 
   useEffect(() => {
     if (pronto.current || !realidades) return;
@@ -100,7 +112,9 @@ export default function CorredorInfinito({ realidades, proxima, onAbrir, abrindo
           </h1>
         </div>
         <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
-          {total} {total === 1 ? "aberta" : "abertas"}
+          {total} {total === 1 ? "porta" : "portas"}
+          {resumo.concluidas > 0 ? ` · ${resumo.concluidas} concluída(s)` : ""}
+          {resumo.bloqueadas > 0 ? ` · ${resumo.bloqueadas} selada(s)` : ""}
         </p>
       </div>
 
@@ -117,13 +131,21 @@ export default function CorredorInfinito({ realidades, proxima, onAbrir, abrindo
           ))
         ) : (
           <>
-            {realidades.map((realidade) => (
-              <PortaCorredor
-                key={realidade.id}
-                realidade={realidade}
-                origemCodigo={realidade.origem_id ? origemMapa[realidade.origem_id] : null}
-              />
-            ))}
+            {realidades.map((realidade) => {
+              const estado = calcularEstadoFase(realidade, porId, prog);
+              const bloqueio = motivoBloqueio(realidade, porId, prog);
+              return (
+                <PortaCorredor
+                  key={realidade.id}
+                  realidade={realidade}
+                  origemCodigo={realidade.origem_id ? origemMapa[realidade.origem_id] : null}
+                  estado={estado}
+                  bloqueio={bloqueio}
+                  favorito={Boolean(prog.favoritos?.[realidade.id])}
+                  temNota={Boolean(prog.notas?.[realidade.id]?.trim())}
+                />
+              );
+            })}
             {mostrarFrente && (
               <PortaCorredor
                 ref={frenteRef}

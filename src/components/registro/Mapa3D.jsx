@@ -115,6 +115,7 @@ export default function Mapa3D({
   onSelecionar,
   onAbrir,
   onFallback2D,
+  onRegistrarCaptura,
 }) {
   const mountRef = useRef(null);
   const labelsContainerRef = useRef(null);
@@ -122,6 +123,7 @@ export default function Mapa3D({
   const selecionarRef = useRef(onSelecionar);
   const abrirRef = useRef(onAbrir);
   const fallbackRef = useRef(onFallback2D);
+  const capturaRegRef = useRef(onRegistrarCaptura);
 
   const rotaRef = useRef(rota);
   const ativoIdRef = useRef(ativoId);
@@ -142,6 +144,10 @@ export default function Mapa3D({
   useEffect(() => {
     fallbackRef.current = onFallback2D;
   }, [onFallback2D]);
+
+  useEffect(() => {
+    capturaRegRef.current = onRegistrarCaptura;
+  }, [onRegistrarCaptura]);
 
   useEffect(() => {
     rotaRef.current = rota;
@@ -671,6 +677,11 @@ export default function Mapa3D({
       enquadrarGeral: () => enquadrarGeral(true),
     };
 
+    capturaRegRef.current?.(() => {
+      composer.render();
+      return renderer.domElement.toDataURL("image/png");
+    });
+
     atualizarDestaques();
     if (!rotaRef.current?.length && !ativoIdRef.current) {
       enquadrarPontos(Array.from(positions.values()), false);
@@ -887,6 +898,7 @@ export default function Mapa3D({
     window.addEventListener("resize", resize);
 
     return () => {
+      capturaRegRef.current?.(null);
       sceneApiRef.current = null;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);

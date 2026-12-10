@@ -1,6 +1,19 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Compass, Lock, NotebookPen, Route, Sparkles, Star, Unlock } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  CloudRain,
+  Compass,
+  Lock,
+  Maximize2,
+  Minimize2,
+  NotebookPen,
+  Route,
+  Sparkles,
+  Star,
+  Unlock,
+} from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { Image } from "@/components/ui/image";
 import CorredorNav from "@/components/corredor/CorredorNav";
@@ -13,6 +26,7 @@ import DesafioSequencia from "@/components/mundo/DesafioSequencia";
 import HabilidadesMundo from "@/components/mundo/HabilidadesMundo";
 import ColetarArtefatos from "@/components/mundo/ColetarArtefatos";
 import { Som } from "@/lib/som";
+import { CLIMAS_AMBIENTE, descreverAmbiente } from "@/lib/anomalias";
 
 const Ambiente3D = lazy(() => import("@/components/mundo/Ambiente3D"));
 import {
@@ -24,6 +38,7 @@ import {
   montarCadeiaRota,
   motivoBloqueio,
   obterProgresso,
+  registrarAberturaPorta,
   registrarDesafioConcluido,
   registrarVisita,
   salvarNota,
@@ -41,6 +56,10 @@ export default function Mundo() {
   const [desbloqueiosRecentes, setDesbloqueiosRecentes] = useState([]);
   const [notaTexto, setNotaTexto] = useState("");
   const [notaSalva, setNotaSalva] = useState(false);
+  const [imersivo, setImersivo] = useState(false);
+  const [saindoAnomalia, setSaindoAnomalia] = useState(false);
+  const [climaManual, setClimaManual] = useState(null);
+  const [tempoInvertido, setTempoInvertido] = useState(false);
   const [erro, setErro] = useState(false);
   const [abertura, setAbertura] = useState(null);
   const [erroEscolha, setErroEscolha] = useState("");
@@ -52,12 +71,24 @@ export default function Mundo() {
   }, [id, progresso.notas]);
 
   useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setImersivo(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
     let ativo = true;
     setRealidade(null);
     setFilhos([]);
     setPai(null);
     setSequencia([]);
     setDesbloqueiosRecentes([]);
+    setImersivo(false);
+    setSaindoAnomalia(false);
+    setClimaManual(null);
+    setTempoInvertido(false);
     setErro(false);
     setErroEscolha("");
 
@@ -85,7 +116,7 @@ export default function Mundo() {
         mapaPorId[r.id] = r;
 
         if (!estaBloqueada(r, mapaPorId, obterProgresso())) {
-          registrarVisita(r.id);
+          registrarVisita(r.id, r);
           if (!r.visitada) {
             base44.entities.Realidade.update(r.id, { visitada: true }).catch(() => {});
           }
@@ -145,6 +176,36 @@ export default function Mundo() {
     [realidade, grafo.porId, grafo.filhosPorOrigem, progresso]
   );
 
+  const estabilidadeAtual = Math.max(0, Math.min(100, Number(realidade?.estabilidade) || 50));
+  const infoAmbiente = useMemo(
+    () => (realidade ? descreverAmbiente(realidade, estabilidadeAtual) : null),
+    [realidade, estabilidadeAtual]
+  );
+  const climaAtivo = climaManual || infoAmbiente?.climaSugerido || "calmo";
+  const climaInfo = CLIMAS_AMBIENTE.find((c) => c.id === climaAtivo) || CLIMAS_AMBIENTE[0];
+
+  useEffect(() => {
+    if (!infoAmbiente?.tipo || bloqueio.bloqueada) return undefined;
+    Som.setAmbiente(infoAmbiente.tipo);
+    return () => Som.limparAmbiente();
+  }, [infoAmbiente?.tipo, bloqueio.bloqueada]);
+
+  const alternarClima = () => {
+    const idx = CLIMAS_AMBIENTE.findIndex((c) => c.id === climaAtivo);
+    const proximo = CLIMAS_AMBIENTE[(idx + 1) % CLIMAS_AMBIENTE.length];
+    setClimaManual(proximo.id);
+    Som.pulsoClima(proximo.id);
+  };
+
+  const navegarComTransicao = (destino) => {
+    if (saindoAnomalia) return;
+    setImersivo(false);
+    setSaindoAnomalia(true);
+    window.setTimeout(() => {
+      navigate(destino);
+    }, 260);
+  };
+
   const abrirEscolha = async (opcao) => {
     if (abertura) return;
     setErroEscolha("");
@@ -178,6 +239,7 @@ export default function Mundo() {
         await base44.entities.Realidade.update(realidade.id, { estabilidade: novaEst });
       } catch {}
 
+      registrarAberturaPorta(child, realidade, opcao.texto);
       Som.porta();
       navigate(`/mundo/${child.id}`);
     } catch {
@@ -210,7 +272,7 @@ export default function Mundo() {
 
   const handleFavorito = () => {
     if (!realidade) return;
-    const ativo = alternarFavorito(realidade.id);
+    const ativo = alternarFavorito(realidade.id, realidade);
     Som.mapaFavorito(ativo);
   };
 
@@ -218,7 +280,7 @@ export default function Mundo() {
     const valor = e.target.value;
     setNotaTexto(valor);
     if (!realidade) return;
-    salvarNota(realidade.id, valor);
+    salvarNota(realidade.id, valor, realidade);
     setNotaSalva(true);
     window.clearTimeout(window.__doorNotaTimer);
     window.__doorNotaTimer = window.setTimeout(() => setNotaSalva(false), 1600);
@@ -238,7 +300,7 @@ export default function Mundo() {
       });
     }
     Som.mapaAbrir();
-    navigate(`/mundo/${destino.id}`);
+    navegarComTransicao(`/mundo/${destino.id}`);
   };
 
   if (erro) {
@@ -332,36 +394,91 @@ export default function Mundo() {
       )}
       <CorredorNav />
 
-      <div className="relative h-[46vh] min-h-[300px] w-full overflow-hidden">
+      <div
+        className={`relative w-full overflow-hidden transition-[height] duration-700 ease-out ${
+          imersivo ? "h-[74vh] min-h-[420px]" : "h-[46vh] min-h-[300px]"
+        }`}
+      >
         {realidade.imagem_url && (
           <Image
             src={realidade.imagem_url}
             alt={realidade.nome}
             fittingType="fill"
-            className="absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-screen"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 mix-blend-screen"
           />
         )}
         <Suspense fallback={<div className="absolute inset-0 bg-background/60" />}>
-          <Ambiente3D realidade={realidade} cor={cor} estabilidade={estabilidade} />
+          <Ambiente3D
+            realidade={realidade}
+            cor={cor}
+            estabilidade={estabilidade}
+            clima={climaAtivo}
+            imersivo={imersivo}
+            saindo={saindoAnomalia}
+            onInteracao={(info) => {
+              if (info?.tipo === "anomalia_temporal") {
+                setTempoInvertido(Boolean(info.tempoInvertido));
+              }
+            }}
+          />
         </Suspense>
-        <p className="pointer-events-none absolute left-5 top-6 z-10 font-mono text-[9px] uppercase tracking-[0.3em] text-foreground/60 md:left-8">
-          ambiente 3D · leitura atmosférica
-        </p>
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-background/70" />
+
+        <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-[60%] sm:left-5 sm:top-5 md:left-8">
+          <p className="font-mono text-[9px] uppercase tracking-[0.28em] text-[#34dbe5]/90">
+            {infoAmbiente?.titulo || "ambiente 3D · leitura atmosférica"}
+          </p>
+          <p className="mt-1 hidden font-mono text-[8px] uppercase tracking-[0.18em] text-foreground/65 sm:block">
+            {tempoInvertido
+              ? "fluxo temporal invertido · clique para restaurar"
+              : infoAmbiente?.mecanica}
+          </p>
+        </div>
+
+        <div className="absolute right-4 top-4 z-20 flex flex-wrap items-center justify-end gap-2 sm:right-5 sm:top-5 md:right-8">
+          <button
+            type="button"
+            onClick={alternarClima}
+            title="Alternar clima dinâmico do ambiente 3D"
+            className="inline-flex min-h-[34px] items-center gap-1.5 border border-border/70 bg-background/70 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-foreground/85 backdrop-blur transition-colors hover:border-[#34dbe5]/60 hover:text-[#34dbe5]"
+          >
+            <CloudRain className="h-3 w-3 text-[#34dbe5]" />
+            <span>{climaInfo.label}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setImersivo((v) => !v)}
+            aria-pressed={imersivo}
+            className={`inline-flex min-h-[34px] items-center gap-1.5 border px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] backdrop-blur transition-colors ${
+              imersivo
+                ? "border-[#34dbe5]/70 bg-[#34dbe5]/15 text-[#34dbe5]"
+                : "border-primary/50 bg-background/70 text-primary hover:bg-primary/15"
+            }`}
+          >
+            {imersivo ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+            <span>{imersivo ? "Sair da anomalia" : "Entrar na anomalia"}</span>
+          </button>
+        </div>
+
+        <div
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-t from-background transition-opacity duration-500 ${
+            imersivo ? "via-transparent to-background/30 opacity-65" : "via-background/35 to-background/65 opacity-100"
+          }`}
+        />
         <div
           className="porta-luz pointer-events-none absolute inset-x-0 bottom-0 h-40"
           style={{ background: `linear-gradient(to top, ${cor}33, transparent)` }}
         />
       </div>
 
-      <article className="relative mx-auto -mt-32 max-w-3xl px-5 md:px-8">
+      <article className={`relative mx-auto max-w-3xl px-5 transition-all duration-500 md:px-8 ${imersivo ? "mt-6" : "-mt-32"}`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to="/"
+          <button
+            type="button"
+            onClick={() => navegarComTransicao("/")}
             className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.26em] text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="h-3 w-3" /> Corredor
-          </Link>
+          </button>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -376,12 +493,13 @@ export default function Mundo() {
               <Star className={`h-3 w-3 ${favorito ? "fill-primary text-primary" : ""}`} />
               {favorito ? "Favorito" : "Favoritar"}
             </button>
-            <Link
-              to="/mapa"
+            <button
+              type="button"
+              onClick={() => navegarComTransicao("/mapa")}
               className="inline-flex items-center gap-1.5 border border-border/70 bg-background/60 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.2em] text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
             >
               <Compass className="h-3 w-3" /> Mapa
-            </Link>
+            </button>
           </div>
         </div>
 

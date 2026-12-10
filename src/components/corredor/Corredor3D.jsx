@@ -6,7 +6,9 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
-import { Orbit, Pause, ArrowUpRight } from "lucide-react";
+import { Orbit, Pause, ArrowUpRight, Lock, Star } from "lucide-react";
+import { Som } from "@/lib/som";
+import { ESTADOS_FASE, calcularEstadoFase, motivoBloqueio, obterProgresso } from "@/lib/progressoMapa";
 
 const AVATAR_URL =
   "https://media.base44.com/images/public/6ae805415b04ca6c48cd0469/0ac265b1c_Trajesocialeleganteparacongresso.png";
@@ -116,13 +118,21 @@ const CX = 16; // largura interna
 const CZ = 46; // profundidade (z de 6 a -40)
 const CH = 8;  // altura
 
-export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
+export default function Corredor3D({ realidades, progresso, proxima, onAbrir, onEntrar, abrindo }) {
   const mountRef = useRef(null);
   const orbitarRef = useRef(true);
+  const entrarRef = useRef(onEntrar);
   const [orbitar, setOrbitar] = useState(true);
+  const [portaAtiva, setPortaAtiva] = useState(null);
+  const prog = progresso || obterProgresso();
+
   useEffect(() => {
     orbitarRef.current = orbitar;
   }, [orbitar]);
+
+  useEffect(() => {
+    entrarRef.current = onEntrar;
+  }, [onEntrar]);
 
   useEffect(() => {
     const mount = mountRef.current;
@@ -292,33 +302,117 @@ export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
       scene.add(halo);
     });
 
-    // ---- Portas brilhantes nas paredes laterais ----
+    // ---- Portas brilhantes nas paredes laterais sincronizadas com a progressão ----
     const portaGeo = new THREE.PlaneGeometry(1.15, 2.55);
-    const corPorta = new THREE.Color(0xf5ab3d);
-    const total = realidades?.length || 0;
-    const porLado = Math.min(Math.max(total, 6), 11);
-    for (let i = 0; i < porLado; i++) {
-      const z = 4 - i * 4.4;
-      [-1, 1].forEach((lado) => {
-        const mat = new THREE.MeshStandardMaterial({
-          color: 0x000000,
-          emissive: corPorta,
-          emissiveIntensity: 0.85 + (i % 3) * 0.16,
-          roughness: 0.3,
-        });
-        const porta = new THREE.Mesh(portaGeo, mat);
-        porta.position.set(lado * (CX / 2 - 0.05), 1.32, z);
-        porta.rotation.y = (Math.PI / 2) * -lado;
-        scene.add(porta);
-        const moldura = new THREE.Mesh(
-          new THREE.PlaneGeometry(1.3, 2.72),
-          new THREE.MeshBasicMaterial({ color: corPorta, transparent: true, opacity: 0.45 })
-        );
-        moldura.position.set(lado * (CX / 2 - 0.04), 1.32, z);
-        moldura.rotation.y = (Math.PI / 2) * -lado;
-        scene.add(moldura);
-      });
+    const listaRealidades = realidades || [];
+    const porId = {};
+    listaRealidades.forEach((r) => {
+      porId[r.id] = r;
+    });
+
+    const slots = [];
+    const totalSlots = Math.min(Math.max(listaRealidades.length, 8), 16);
+    for (let i = 0; i < totalSlots; i++) {
+      const lado = i % 2 === 0 ? -1 : 1;
+      const z = 3.6 - Math.floor(i / 2) * 5.2;
+      const r = listaRealidades[i] || null;
+      slots.push({ lado, z, r, i });
     }
+
+    const portasInterativas = [];
+    const descartarPortas = [];
+
+    slots.forEach(({ lado, z, r, i }) => {
+      const estado = r ? calcularEstadoFase(r, porId, prog) : "descoberta";
+      const bloqueio = r ? motivoBloqueio(r, porId, prog) : { bloqueada: false, origem: null, texto: "" };
+      const favorito = r ? Boolean(prog.favoritos?.[r.id]) : false;
+      const infoEstado = ESTADOS_FASE[estado] || ESTADOS_FASE.descoberta;
+
+      const corBase = !r
+        ? new THREE.Color(0x554430)
+        : estado === "bloqueada"
+        ? new THREE.Color(0x4b5563)
+        : estado === "concluida"
+        ? new THREE.Color(0x34dbe5)
+        : estado === "instavel"
+        ? new THREE.Color(0xe06c55)
+        : new THREE.Color(r.cor || infoEstado.hex || 0xf5ab3d);
+
+      const baseEmissive = !r
+        ? 0.25
+        : estado === "bloqueada"
+        ? 0.14
+        : estado === "concluida"
+        ? 1.25
+        : estado === "instavel"
+        ? 1.05
+        : 0.85 + (i % 3) * 0.12;
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x000000,
+        emissive: corBase,
+        emissiveIntensity: baseEmissive,
+        roughness: estado === "bloqueada" ? 0.72 : 0.3,
+      });
+      const porta = new THREE.Mesh(portaGeo, mat);
+      porta.position.set(lado * (CX / 2 - 0.05), 1.32, z);
+      porta.rotation.y = (Math.PI / 2) * -lado;
+      scene.add(porta);
+
+      const molduraGeo = new THREE.PlaneGeometry(1.32, 2.74);
+      const molduraMat = new THREE.MeshBasicMaterial({
+        color: corBase,
+        transparent: true,
+        opacity: !r ? 0.18 : estado === "bloqueada" ? 0.24 : estado === "concluida" ? 0.62 : 0.45,
+      });
+      const moldura = new THREE.Mesh(molduraGeo, molduraMat);
+      moldura.position.set(lado * (CX / 2 - 0.04), 1.32, z);
+      moldura.rotation.y = (Math.PI / 2) * -lado;
+      scene.add(moldura);
+      descartarPortas.push(molduraGeo, molduraMat, mat);
+
+      let seloMesh = null;
+      if (r && estado === "bloqueada") {
+        const seloGeo = new THREE.BoxGeometry(0.05, 1.85, 0.06);
+        const seloMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.75 });
+        seloMesh = new THREE.Mesh(seloGeo, seloMat);
+        seloMesh.position.set(lado * (CX / 2 - 0.09), 1.32, z);
+        seloMesh.rotation.x = Math.PI / 4;
+        scene.add(seloMesh);
+        descartarPortas.push(seloGeo, seloMat);
+      }
+
+      if (favorito) {
+        const favGeo = new THREE.OctahedronGeometry(0.11, 0);
+        const favMat = new THREE.MeshBasicMaterial({ color: 0xf5a53b, transparent: true, opacity: 0.92 });
+        const favMesh = new THREE.Mesh(favGeo, favMat);
+        favMesh.position.set(lado * (CX / 2 - 0.16), 2.95, z);
+        scene.add(favMesh);
+        descartarPortas.push(favGeo, favMat);
+      }
+
+      if (r) {
+        const payload = {
+          realidade: r,
+          estado,
+          infoEstado,
+          bloqueio,
+          favorito,
+          z,
+        };
+        porta.userData.portaInfo = payload;
+        portasInterativas.push({
+          mesh: porta,
+          mat,
+          molduraMat,
+          baseEmissive,
+          estado,
+          z,
+          payload,
+          phase: i * 0.9,
+        });
+      }
+    });
 
     // ---- Avatar: recorte real da foto, com halo de contorno ----
     const avatarGeo = new THREE.PlaneGeometry(1.4, 2.8);
@@ -423,6 +517,59 @@ export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
 
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const pickPortas = portasInterativas.map((p) => p.mesh);
+    let hoverId = null;
+    let proxId = null;
+    let downX = 0;
+    let downY = 0;
+
+    const getHitPorta = (event) => {
+      if (!pickPortas.length) return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(pickPortas, false);
+      return hits[0]?.object?.userData?.portaInfo || null;
+    };
+
+    const onPointerDown = (event) => {
+      downX = event.clientX;
+      downY = event.clientY;
+    };
+
+    const onPointerMove = (event) => {
+      const info = getHitPorta(event);
+      renderer.domElement.style.cursor = info ? "pointer" : "grab";
+      const id = info?.realidade?.id || null;
+      if (id && id !== hoverId) {
+        hoverId = id;
+        setPortaAtiva(info);
+        Som.mapaFoco(info.estado === "concluida" ? 2 : 0);
+      } else if (!id) {
+        hoverId = null;
+      }
+    };
+
+    const onClick = (event) => {
+      if (Math.hypot(event.clientX - downX, event.clientY - downY) > 6) return;
+      const info = getHitPorta(event);
+      if (!info) return;
+      if (info.estado === "bloqueada") {
+        Som.mapaBloqueado();
+        setPortaAtiva(info);
+        return;
+      }
+      Som.porta();
+      entrarRef.current?.(info.realidade.id);
+    };
+
+    renderer.domElement.addEventListener("pointerdown", onPointerDown);
+    renderer.domElement.addEventListener("pointermove", onPointerMove);
+    renderer.domElement.addEventListener("click", onClick);
+
     let t = 0;
     let raf;
     const animate = () => {
@@ -438,6 +585,36 @@ export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
       haloMat.opacity = 0.16 + Math.abs(Math.sin(ciclo * 0.5)) * 0.08;
       sombra.position.z = avatar.position.z;
       sombra.scale.setScalar(1 - bob * 1.4);
+
+      // Proximidade e oscilação por estado das portas
+      let maisProxima = null;
+      let menorDist = 2.1;
+      portasInterativas.forEach((p) => {
+        const dist = Math.abs(avatar.position.z - p.z);
+        if (dist < menorDist) {
+          menorDist = dist;
+          maisProxima = p;
+        }
+        const foco = hoverId === p.payload.realidade.id || proxId === p.payload.realidade.id;
+        if (p.estado === "instavel") {
+          p.mat.emissiveIntensity = p.baseEmissive + Math.sin(t * 9 + p.phase) * 0.45 + (foco ? 0.35 : 0);
+        } else if (p.estado === "concluida") {
+          p.mat.emissiveIntensity = p.baseEmissive + Math.sin(t * 1.8 + p.phase) * 0.15 + (foco ? 0.4 : 0);
+        } else {
+          p.mat.emissiveIntensity = p.baseEmissive + (foco ? 0.38 : 0);
+        }
+      });
+
+      const novoProxId = maisProxima?.payload?.realidade?.id || null;
+      if (novoProxId && novoProxId !== proxId) {
+        proxId = novoProxId;
+        if (!hoverId) {
+          setPortaAtiva(maisProxima.payload);
+          Som.mapaFoco(maisProxima.estado === "concluida" ? 2 : maisProxima.estado === "instavel" ? 3 : 0);
+        }
+      } else if (!novoProxId) {
+        proxId = null;
+      }
 
       // névoa rasteira
       const fp = fogGeo.attributes.position.array;
@@ -498,7 +675,12 @@ export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
+      renderer.domElement.removeEventListener("pointerdown", onPointerDown);
+      renderer.domElement.removeEventListener("pointermove", onPointerMove);
+      renderer.domElement.removeEventListener("click", onClick);
       controls.dispose();
+      portaGeo.dispose();
+      descartarPortas.forEach((item) => item.dispose?.());
       fogMat.map?.dispose?.();
       corrMat.map?.dispose?.();
       estrelasGeo.dispose();
@@ -511,7 +693,7 @@ export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
         mount.removeChild(renderer.domElement);
       }
     };
-  }, [realidades]);
+  }, [realidades, prog]);
 
   return (
     <section className="relative h-[calc(100vh-65px)] w-full overflow-hidden">
@@ -544,8 +726,56 @@ export default function Corredor3D({ realidades, proxima, onAbrir, abrindo }) {
         Abrir porta {String(proxima).padStart(3, "0")} <ArrowUpRight className="h-3.5 w-3.5" />
       </button>
 
-      <p className="pointer-events-none absolute inset-x-0 bottom-16 z-20 text-center font-mono text-[10px] uppercase tracking-[0.28em] text-muted-foreground/70">
-        arraste para orbitar · role para aproximar
+      {portaAtiva?.realidade && (
+        <div className="absolute bottom-20 left-5 right-5 z-20 mx-auto max-w-sm border border-primary/40 bg-background/80 p-3.5 shadow-xl backdrop-blur-md md:bottom-20 md:left-8 md:right-auto">
+          <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.2em]">
+            <span className="flex items-center gap-1.5" style={{ color: portaAtiva.infoEstado.cor }}>
+              <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: portaAtiva.infoEstado.cor }} />
+              {portaAtiva.realidade.codigo} · {portaAtiva.infoEstado.curto}
+              {portaAtiva.favorito && <Star className="h-2.5 w-2.5 fill-primary text-primary" />}
+            </span>
+            {portaAtiva.estado === "bloqueada" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (portaAtiva.bloqueio?.origem) {
+                    Som.mapaAbrir();
+                    entrarRef.current?.(portaAtiva.bloqueio.origem.id);
+                  } else {
+                    Som.mapaBloqueado();
+                  }
+                }}
+                className="inline-flex items-center gap-1 border border-border/70 px-2 py-1 text-[8px] text-muted-foreground hover:border-primary/40 hover:text-primary"
+              >
+                <Lock className="h-2.5 w-2.5" />
+                {portaAtiva.bloqueio?.origem ? `Ir p/ ${portaAtiva.bloqueio.origem.codigo}` : "Selada"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  Som.porta();
+                  entrarRef.current?.(portaAtiva.realidade.id);
+                }}
+                className="inline-flex items-center gap-1 border border-primary/50 bg-primary/10 px-2.5 py-1 text-[8px] text-primary hover:bg-primary/20"
+              >
+                Entrar <ArrowUpRight className="h-2.5 w-2.5" />
+              </button>
+            )}
+          </div>
+          <p className="mt-1 truncate font-display text-base leading-tight text-foreground">
+            {portaAtiva.realidade.nome}
+          </p>
+          {portaAtiva.estado === "bloqueada" && portaAtiva.bloqueio?.texto && (
+            <p className="mt-1 line-clamp-2 text-[11px] text-muted-foreground">
+              {portaAtiva.bloqueio.texto}
+            </p>
+          )}
+        </div>
+      )}
+
+      <p className="pointer-events-none absolute inset-x-0 bottom-16 z-20 hidden text-center font-mono text-[10px] uppercase tracking-[0.28em] text-muted-foreground/70 md:block">
+        arraste para orbitar · clique numa porta para entrar · role para aproximar
       </p>
     </section>
   );
