@@ -4,6 +4,7 @@ import { base44 } from "@/api/base44Client";
 import CorredorNav from "@/components/corredor/CorredorNav";
 import CorredorInfinito from "@/components/corredor/CorredorInfinito";
 import AberturaOverlay from "@/components/corredor/AberturaOverlay";
+import AvatarConversa from "@/components/corredor/AvatarConversa";
 import { Box, Columns2 } from "lucide-react";
 import { Som } from "@/lib/som";
 import { inscreverProgresso, obterProgresso, registrarAberturaPorta } from "@/lib/progressoMapa";
@@ -108,6 +109,7 @@ export default function Corredor() {
           abrindo={abrindo}
         />
       )}
+      <AvatarConversa realidades={realidades || []} proxima={proxima} />
       {(abrindo || erro) && (
         <AberturaOverlay
           numero={proxima}

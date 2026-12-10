@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -414,7 +415,12 @@ export default function Corredor3D({ realidades, progresso, proxima, onAbrir, on
       }
     });
 
-    // ---- Avatar: recorte real da foto, com halo de contorno ----
+    // ---- Avatar 3D humanoide: GLB rigado com fallback visual enquanto carrega ----
+    const avatarRoot = new THREE.Group();
+    avatarRoot.position.set(0, 0, 5);
+    avatarRoot.rotation.y = Math.PI;
+    scene.add(avatarRoot);
+
     const avatarGeo = new THREE.PlaneGeometry(1.4, 2.8);
     const avatarMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
@@ -422,9 +428,9 @@ export default function Corredor3D({ realidades, progresso, proxima, onAbrir, on
       alphaTest: 0.25,
       side: THREE.DoubleSide,
     });
-    const avatar = new THREE.Mesh(avatarGeo, avatarMat);
-    avatar.position.set(0, 1.5, 5);
-    scene.add(avatar);
+    const avatarFallback = new THREE.Mesh(avatarGeo, avatarMat);
+    avatarFallback.position.y = 1.5;
+    avatarRoot.add(avatarFallback);
 
     const haloMat = new THREE.MeshBasicMaterial({
       color: 0xf5ab3d,
@@ -439,6 +445,41 @@ export default function Corredor3D({ realidades, progresso, proxima, onAbrir, on
     scene.add(halo);
 
     let avatarTex = null;
+    let avatarModel = null;
+    let avatarMixer = null;
+    let avatarAction = null;
+    const avatarLoader = new GLTFLoader();
+    avatarLoader.load(
+      "/models/doorverse-avatar-walk.glb",
+      (gltf) => {
+        avatarModel = gltf.scene;
+        const bounds = new THREE.Box3().setFromObject(avatarModel);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        const alturaDesejada = 2.7;
+        const escala = alturaDesejada / Math.max(size.y, 0.001);
+        avatarModel.scale.setScalar(escala);
+        avatarModel.position.set(-center.x * escala, -bounds.min.y * escala, -center.z * escala);
+        avatarModel.traverse((node) => {
+          if (!(node instanceof THREE.Mesh)) return;
+          node.castShadow = true;
+          node.receiveShadow = true;
+        });
+        avatarRoot.add(avatarModel);
+        avatarFallback.visible = false;
+        avatarMixer = new THREE.AnimationMixer(avatarModel);
+        const clip = gltf.animations.find((item) => /walk|walking|locomotion/i.test(item.name)) || gltf.animations[0];
+        if (clip) {
+          avatarAction = avatarMixer.clipAction(clip);
+          avatarAction.setEffectiveTimeScale(1.15);
+          avatarAction.play();
+        }
+      },
+      undefined,
+      () => {
+        // O fallback fotográfico continua disponível se o asset ainda não estiver publicado.
+      }
+    );
     recortarAvatar(AVATAR_URL).then((tex) => {
       avatarTex = tex;
       if (!tex) return;
@@ -575,22 +616,22 @@ export default function Corredor3D({ realidades, progresso, proxima, onAbrir, on
     const animate = () => {
       t += 0.016;
       const ciclo = t * 3.6;
-      avatar.position.z -= 0.04;
-      if (avatar.position.z < -17 - CZ / 2 + 4) avatar.position.z = 6;
+      avatarRoot.position.z -= 0.04;
+      if (avatarRoot.position.z < -17 - CZ / 2 + 4) avatarRoot.position.z = 6;
       const bob = Math.abs(Math.sin(ciclo)) * 0.08;
-      avatar.position.y = 1.5 + bob;
-      avatar.quaternion.copy(camera.quaternion);
-      halo.position.set(avatar.position.x, avatar.position.y, avatar.position.z + 0.02);
+      if (!avatarModel) avatarRoot.position.y = bob;
+      avatarMixer?.update(0.016);
+      halo.position.set(avatarRoot.position.x, 1.5 + bob, avatarRoot.position.z + 0.02);
       halo.quaternion.copy(camera.quaternion);
       haloMat.opacity = 0.16 + Math.abs(Math.sin(ciclo * 0.5)) * 0.08;
-      sombra.position.z = avatar.position.z;
+      sombra.position.z = avatarRoot.position.z;
       sombra.scale.setScalar(1 - bob * 1.4);
 
       // Proximidade e oscilação por estado das portas
       let maisProxima = null;
       let menorDist = 2.1;
       portasInterativas.forEach((p) => {
-        const dist = Math.abs(avatar.position.z - p.z);
+        const dist = Math.abs(avatarRoot.position.z - p.z);
         if (dist < menorDist) {
           menorDist = dist;
           maisProxima = p;
@@ -605,12 +646,13 @@ export default function Corredor3D({ realidades, progresso, proxima, onAbrir, on
         }
       });
 
-      const novoProxId = maisProxima?.payload?.realidade?.id || null;
-      if (novoProxId && novoProxId !== proxId) {
+      const portaProxima = maisProxima;
+      const novoProxId = portaProxima ? portaProxima.payload.realidade.id : null;
+      if (portaProxima && novoProxId && novoProxId !== proxId) {
         proxId = novoProxId;
         if (!hoverId) {
-          setPortaAtiva(maisProxima.payload);
-          Som.mapaFoco(maisProxima.estado === "concluida" ? 2 : maisProxima.estado === "instavel" ? 3 : 0);
+          setPortaAtiva(portaProxima.payload);
+          Som.mapaFoco(portaProxima.estado === "concluida" ? 2 : portaProxima.estado === "instavel" ? 3 : 0);
         }
       } else if (!novoProxId) {
         proxId = null;
@@ -686,6 +728,16 @@ export default function Corredor3D({ realidades, progresso, proxima, onAbrir, on
       estrelasGeo.dispose();
       portais.forEach(({ anel, material }) => { anel.geometry.dispose(); material.dispose(); });
       avatarTex?.dispose?.();
+      avatarMixer?.stopAllAction();
+      avatarModel?.traverse((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        node.geometry?.dispose?.();
+        if (Array.isArray(node.material)) node.material.forEach((material) => material.dispose?.());
+        else node.material?.dispose?.();
+      });
+      avatarGeo.dispose();
+      avatarMat.dispose();
+      avatarRoot.clear();
       paredeMat.map?.dispose?.();
       composer.dispose();
       renderer.dispose();
